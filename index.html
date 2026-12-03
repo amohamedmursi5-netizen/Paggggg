@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>API Tester</title>
+<style>
+*,::before,::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f0f0f;--card:#1a1a1a;--border:#2a2a2a;--text:#f0f0f0;--muted:#8a8a8a;--red:#ff2222;--green:#22c55e;--amber:#f59e0b}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:max(env(safe-area-inset-top,0px),20px) 16px 48px;max-width:720px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.logo{width:40px;height:40px;background:var(--red);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+h1{font-size:17px;font-weight:700}
+h1 small{display:block;font-size:11px;font-weight:400;color:var(--muted);margin-top:2px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px}
+.label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:10px}
+.sub{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+input,select,textarea{width:100%;background:#111;border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:"SF Mono","Fira Code",monospace;font-size:13px;padding:12px;outline:none;transition:border-color .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--red)}
+input::placeholder,textarea::placeholder{color:#444}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#888 50%),linear-gradient(135deg,#888 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+textarea{line-height:1.6;resize:vertical;min-height:130px}
+.row{display:flex;gap:8px;align-items:stretch}
+.row>*{min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field+.field{margin-top:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#111;border:1px solid var(--border);border-radius:12px;padding:4px}
+.seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:10px 6px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--red);color:#fff}
+.dot-row{display:flex;align-items:flex-start;gap:10px}
+.dot{width:13px;height:13px;border-radius:50%;background:#333;flex-shrink:0;margin-top:2px;transition:background .3s,box-shadow .3s}
+.dot.ok{background:var(--green);box-shadow:0 0 8px #22c55e55}
+.dot.err{background:var(--red);box-shadow:0 0 8px #ff222255}
+.dot.spin{background:var(--amber);box-shadow:0 0 8px #f59e0b55;animation:p 1s ease infinite}
+@keyframes p{0%,100%{opacity:1}50%{opacity:.2}}
+#stxt{flex:1;font-size:14px;line-height:1.55;color:#bbb;word-break:break-word}
+#stxt strong{color:var(--text)}
+.btn{width:100%;padding:16px;border:none;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .1s,opacity .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.35;pointer-events:none}
+.btn-r{background:var(--red);color:#fff;margin-bottom:10px}
+.btn-g{background:#1d2b1d;color:#86efac;border:1px solid #2a3d2a;margin-top:8px}
+.btn-s{width:auto;padding:0 14px;font-size:12px;border-radius:10px;background:#242424;color:#ddd;border:1px solid var(--border);white-space:nowrap}
+hr{border:none;border-top:1px solid var(--border);margin:14px 0}
+#result{display:none;margin-top:14px}
+.big-card{text-align:center;padding:24px 16px;background:#111;border:1px solid var(--border);border-radius:12px;margin-bottom:10px}
+.big-n{font-size:72px;font-weight:900;color:var(--green);line-height:1;word-break:break-word}
+.big-n.txt{font-size:15px;font-weight:500;color:var(--text);line-height:1.65;text-align:left;white-space:pre-wrap}
+.big-s{font-size:12px;color:var(--muted);margin-top:8px}
+.jbox{background:#080808;border:1px solid var(--border);border-radius:10px;padding:12px;font-family:"SF Mono","Fira Code",monospace;font-size:12px;color:#86efac;white-space:pre-wrap;word-break:break-all;line-height:1.6;max-height:360px;overflow:auto}
+.jbox.err{color:#fca5a5}
+.warn{background:#1a1500;border:1px solid #3a2d00;border-radius:10px;padding:10px 14px;font-size:12px;color:#d4a017;line-height:1.5;margin-top:10px}
+.ms{display:inline-block;background:#1a1a1a;border:1px solid #333;border-radius:20px;padding:2px 8px;font-size:11px;color:var(--muted);font-family:monospace}
+.big-ans{color:var(--green);font-size:20px;font-weight:800}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-size:13px;font-weight:600;color:#ccc;list-style:none}
+details summary::before{content:"▸ ";color:var(--muted)}
+details[open] summary::before{content:"▾ "}
+details .inner{margin-top:14px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin-top:8px}
+label.chk input{width:auto}
+.mini{font-size:11px;color:var(--muted);margin-bottom:6px;display:block}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🧠</div>
+  <h1>API Tester <small>Configura tu endpoint, elige el modelo Gemini y prueba</small></h1>
+</header>
+
+<!-- Modo -->
+<div class="card">
+  <div class="label">Modo de conexión</div>
+  <div class="seg" id="seg">
+    <button data-mode="server" class="on">🖥️ Mi servidor</button>
+    <button data-mode="direct">⚡ Gemini directo</button>
+  </div>
+  <div class="sub" id="modeHelp"></div>
+</div>
+
+<!-- URL -->
+<div class="card" id="serverCard">
+  <div class="label">URL del endpoint (POST /api/gemini)</div>
+  <input id="url-input" type="url" placeholder="https://tu-servidor.onrender.com/api/gemini" value="https://examen-chica-lentes.onrender.com/api/gemini" autocomplete="off" spellcheck="false">
+  <div class="sub">Se envía JSON: <code>{"prompt","model","temperature","maxOutputTokens","systemInstruction"}</code>. Tu servidor debe leer <code>model</code> para usar el modelo elegido.</div>
+</div>
+
+<!-- API key -->
+<div class="card hidden" id="keyCard">
+  <div class="label">API key de Google AI Studio</div>
+  <div class="row">
+    <input id="key-input" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false">
+    <button class="btn btn-s" id="keyShow" type="button">👁</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="keySave"> Recordar en este navegador (localStorage)</label>
+  <div class="sub">La key se envía solo a <code>generativelanguage.googleapis.com</code>. Consíguela en aistudio.google.com/apikey. No la subas al repositorio.</div>
+</div>
+
+<!-- Modelo -->
+<div class="card">
+  <div class="label">Modelo Gemini</div>
+  <select id="model-select"></select>
+  <div class="field" id="customWrap" style="margin-top:10px">
+    <span class="mini">¿Otro modelo? Escribe el ID exacto (tiene prioridad sobre la lista):</span>
+    <input id="model-custom" type="text" placeholder="p. ej. gemini-4-hydrogen" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn btn-s" id="loadModels" type="button" style="padding:11px 14px">🔄 Cargar modelos desde la API</button>
+  </div>
+  <div class="sub" id="modelInfo"></div>
+</div>
+
+<!-- Parámetros -->
+<div class="card">
+  <details>
+    <summary>Parámetros avanzados</summary>
+    <div class="inner">
+      <div class="grid2">
+        <div><span class="mini">Temperature (0–2)</span><input id="temp" type="number" min="0" max="2" step="0.1" value="0.2"></div>
+        <div><span class="mini">Máx. tokens de salida</span><input id="maxtok" type="number" min="1" step="1" value="2048"></div>
+      </div>
+      <div class="field"><span class="mini">Timeout (segundos)</span><input id="timeout" type="number" min="5" max="300" value="90"></div>
+      <div class="field"><span class="mini">System instruction (opcional)</span><textarea id="sys" style="min-height:70px" placeholder="Eres un asistente que responde solo con el número de la opción correcta."></textarea></div>
+    </div>
+  </details>
+</div>
+
+<!-- Estado -->
+<div class="card">
+  <div class="label">Estado</div>
+  <div class="dot-row">
+    <div class="dot" id="dot"></div>
+    <div id="stxt">Sin probar todavía.</div>
+  </div>
+</div>
+
+<button class="btn btn-r" id="tbtn">🔍 Probar conexión (test automático)</button>
+
+<div class="warn" id="warn">⚡ render.com gratis puede tardar 30–50 s en despertar. Si falla, espera y reintenta.</div>
+
+<hr>
+
+<!-- Prompt personalizado -->
+<div class="card">
+  <div class="label">Prompt personalizado</div>
+  <textarea id="pin" placeholder="Pregunta: ¿Cuál es la capital de Bolivia?
+1. Lima
+2. Buenos Aires
+3. Sucre
+4. Santiago"></textarea>
+</div>
+
+<button class="btn btn-g" id="sbtn">📤 Enviar prompt a Gemini</button>
+
+<!-- Resultado -->
+<div id="result">
+  <div class="big-card" id="bigc">
+    <div class="label">Respuesta de Gemini</div>
+    <div class="big-n" id="bign"></div>
+    <div class="big-s" id="bigs"></div>
+  </div>
+  <div class="row" style="margin-bottom:8px">
+    <button class="btn btn-s" id="copyBtn" type="button" style="padding:10px 14px">📋 Copiar JSON</button>
+  </div>
+  <div class="jbox" id="jbox"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+
+  // ---- Catálogo de modelos (IDs de ai.google.dev/gemini-api/docs/models) ----
+  const MODELS = [
+    {group:'⭐ Premium · Gemini 4', items:[
+      ['gemini-4-hydrogen','Gemini 4 Hydrogen (ID supuesto, verifica con "Cargar modelos")'],
+      ['gemini-4-argon','Gemini 4 Argon · razonamiento insignia, 1M contexto']
+    ]},
+    {group:'Gemini 3.x', items:[
+      ['gemini-3.8-flash','Gemini 3.8 Flash · el Flash más inteligente'],
+      ['gemini-3.6-flash','Gemini 3.6 Flash'],
+      ['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite · rápido y barato'],
+      ['gemini-3.1-pro-preview','Gemini 3.1 Pro (preview)'],
+      ['gemini-3.1-flash-lite','Gemini 3.1 Flash-Lite'],
+      ['gemini-3-flash-preview','Gemini 3 Flash (preview)']
+    ]},
+    {group:'Gemini 2.5', items:[
+      ['gemini-2.5-pro','Gemini 2.5 Pro'],
+      ['gemini-2.5-flash','Gemini 2.5 Flash'],
+      ['gemini-2.5-flash-lite','Gemini 2.5 Flash-Lite']
+    ]}
+  ];
+  const DEFAULT_MODEL = 'gemini-4-hydrogen';
+  const GEN_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+
+  // ---- Estado / almacenamiento seguro ----
+  const store = {
+    get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+    set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+    del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+  };
+  let mode = store.get('at_mode') || 'server';
+  let lastJson = '';
+
+  // ---- Modelos ----
+  function buildSelect(extraGroup){
+    const sel = $('model-select');
+    const prev = sel.value || store.get('at_model') || DEFAULT_MODEL;
+    sel.innerHTML = '';
+    const add = (g, items) => {
+      const og = document.createElement('optgroup'); og.label = g;
+      items.forEach(([id,name]) => { const o = document.createElement('option'); o.value = id; o.textContent = name + (name.includes(id)?'':'  ['+id+']'); og.appendChild(o); });
+      sel.appendChild(og);
+    };
+    if (extraGroup && extraGroup.length) add('📡 Disponibles en tu API ('+extraGroup.length+')', extraGroup);
+    MODELS.forEach(g => add(g.group, g.items));
+    const exists = [...sel.options].some(o => o.value === prev);
+    sel.value = exists ? prev : DEFAULT_MODEL;
+    updateModelInfo();
+  }
+  function currentModel(){
+    const c = $('model-custom').value.trim().replace(/^models\//,'');
+    return c || $('model-select').value;
+  }
+  function updateModelInfo(){
+    $('modelInfo').textContent = 'Modelo en uso: ' + currentModel();
+  }
+
+  // ---- Modo ----
+  function setMode(m){
+    mode = m; store.set('at_mode', m);
+    document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    $('serverCard').classList.toggle('hidden', m !== 'server');
+    $('keyCard').classList.toggle('hidden', m !== 'direct');
+    $('warn').classList.toggle('hidden', m !== 'server');
+    $('modeHelp').textContent = m === 'server'
+      ? 'Envía el prompt y el modelo a tu servidor (Render), que llama a Gemini con su propia key.'
+      : 'La página llama directo a la API de Gemini con tu key. No necesita servidor.';
+  }
+
+  // ---- UI de estado ----
+  function setStatus(kind, html){
+    $('dot').className = 'dot ' + kind;
+    $('stxt').innerHTML = html;
+  }
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // ---- Llamada ----
+  async function callApi(prompt){
+    const model = currentModel();
+    const temperature = parseFloat($('temp').value);
+    const maxOutputTokens = parseInt($('maxtok').value, 10);
+    const system = $('sys').value.trim();
+    const timeoutMs = Math.max(5, parseInt($('timeout').value,10) || 90) * 1000;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const t0 = performance.now();
+    try{
+      let res;
+      if (mode === 'server'){
+        const url = $('url-input').value.trim();
+        if (!/^https?:\/\//i.test(url)) throw new Error('Pon una URL válida (http/https).');
+        const body = { prompt, model };
+        if (!isNaN(temperature)) body.temperature = temperature;
+        if (!isNaN(maxOutputTokens)) body.maxOutputTokens = maxOutputTokens;
+        if (system) body.systemInstruction = system;
+        res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body), signal:ctrl.signal});
+      } else {
+        const key = $('key-input').value.trim();
+        if (!key) throw new Error('Falta la API key de Gemini.');
+        const body = { contents:[{role:'user', parts:[{text:prompt}]}], generationConfig:{} };
+        if (!isNaN(temperature)) body.generationConfig.temperature = temperature;
+        if (!isNaN(maxOutputTokens)) body.generationConfig.maxOutputTokens = maxOutputTokens;
+        if (system) body.systemInstruction = {parts:[{text:system}]};
+        res = await fetch(GEN_BASE + '/models/' + encodeURIComponent(model) + ':generateContent', {
+          method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key}, body:JSON.stringify(body), signal:ctrl.signal});
+      }
+      const ms = Math.round(performance.now() - t0);
+      const raw = await res.text();
+      let data; try{ data = JSON.parse(raw); }catch(e){ data = null; }
+      if (!res.ok){
+        const msg = (data && (data.error && (data.error.message || data.error) || data.message)) || raw.slice(0,300) || res.statusText;
+        const err = new Error('HTTP ' + res.status + ' — ' + (typeof msg === 'string' ? msg : JSON.stringify(msg)));
+        err.ms = ms; err.data = data || raw; throw err;
+      }
+      return {ms, data: data !== null ? data : raw, model};
+    } catch(e){
+      if (e.name === 'AbortError'){ const er = new Error('Timeout: sin respuesta en ' + (timeoutMs/1000) + ' s.'); er.ms = Math.round(performance.now()-t0); throw er; }
+      if (e instanceof TypeError){ const er = new Error('No se pudo conectar (red, CORS o URL incorrecta). Si es tu servidor, habilita CORS para este origen.'); er.ms = Math.round(performance.now()-t0); throw er; }
+      throw e;
+    } finally { clearTimeout(timer); }
+  }
+
+  function extractAnswer(data){
+    if (data == null) return '';
+    if (typeof data === 'string') return data;
+    if (data.candidates && data.candidates[0]){
+      const c = data.candidates[0];
+      const parts = (c.content && c.content.parts) || [];
+      const t = parts.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('');
+      if (t) return t.trim();
+      return c.finishReason ? '(sin texto, finishReason: ' + c.finishReason + ')' : '';
+    }
+    for (const k of ['answer','text','response','result','output','index']){
+      if (data[k] != null) return String(data[k]);
+    }
+    return JSON.stringify(data);
+  }
+
+  function showResult(ans, data, ms, model, label){
+    $('result').style.display = 'block';
+    const big = $('bign');
+    big.textContent = ans;
+    big.classList.toggle('txt', ans.length > 14);
+    $('bigs').textContent = label + ' · ' + model + ' · ' + ms + ' ms';
+    lastJson = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    const jb = $('jbox'); jb.textContent = lastJson; jb.classList.remove('err');
+  }
+  function showError(e, label){
+    $('result').style.display = 'block';
+    const big = $('bign'); big.textContent = '✕'; big.classList.remove('txt'); big.style.color = 'var(--red)';
+    $('bigs').textContent = label + ' · ' + currentModel() + (e.ms ? ' · ' + e.ms + ' ms' : '');
+    lastJson = e.data ? (typeof e.data === 'string' ? e.data : JSON.stringify(e.data, null, 2)) : e.message;
+    const jb = $('jbox'); jb.textContent = lastJson; jb.classList.add('err');
+  }
+
+  async function run(prompt, label, btn){
+    const b = btn; b.disabled = true;
+    $('bign').style.color = '';
+    setStatus('spin', '⏳ Consultando <strong>' + esc(currentModel()) + '</strong>…');
+    try{
+      const r = await callApi(prompt);
+      const ans = extractAnswer(r.data);
+      setStatus('ok', '✅ <strong>API funcionando</strong><br>Respuesta: <span class="big-ans">' + esc(ans.length > 40 ? ans.slice(0,40)+'…' : ans) + '</span> <span class="ms">' + r.ms + ' ms</span>');
+      showResult(ans, r.data, r.ms, r.model, label);
+    } catch(e){
+      setStatus('err', '❌ <strong>Error</strong><br>' + esc(e.message));
+      showError(e, label);
+    } finally { b.disabled = false; }
+  }
+
+  // ---- Cargar modelos desde la API ----
+  async function loadModels(){
+    const key = $('key-input').value.trim();
+    if (!key){ setMode('direct'); $('key-input').focus(); $('modelInfo').textContent = 'Pon tu API key para listar los modelos disponibles.'; return; }
+    const btn = $('loadModels'); btn.disabled = true; $('modelInfo').textContent = 'Cargando modelos…';
+    try{
+      let all = [], token = '';
+      for (let i=0;i<10;i++){
+        const r = await fetch(GEN_BASE + '/models?pageSize=200' + (token ? '&pageToken='+encodeURIComponent(token) : ''), {headers:{'x-goog-api-key':key}});
+        const d = await r.json();
+        if (!r.ok) throw new Error((d.error && d.error.message) || ('HTTP ' + r.status));
+        all = all.concat(d.models || []);
+        token = d.nextPageToken || ''; if (!token) break;
+      }
+      const items = all
+        .filter(m => (m.supportedGenerationMethods||[]).includes('generateContent') && /gemini/i.test(m.name))
+        .map(m => [m.name.replace(/^models\//,''), (m.displayName || m.name.replace(/^models\//,''))])
+        .sort((a,b) => b[0].localeCompare(a[0]));
+      store.set('at_models_cache', JSON.stringify(items));
+      buildSelect(items);
+      $('modelInfo').textContent = items.length + ' modelos Gemini disponibles con tu key. Modelo en uso: ' + currentModel();
+    } catch(e){
+      $('modelInfo').textContent = '❌ No se pudo cargar la lista: ' + e.message;
+    } finally { btn.disabled = false; }
+  }
+
+  // ---- Init ----
+  function init(){
+    let cache = []; try{ cache = JSON.parse(store.get('at_models_cache') || '[]'); }catch(e){}
+    buildSelect(cache);
+    const savedUrl = store.get('at_url'); if (savedUrl) $('url-input').value = savedUrl;
+    const savedCustom = store.get('at_custom'); if (savedCustom) $('model-custom').value = savedCustom;
+    const savedKey = store.get('at_key'); if (savedKey){ $('key-input').value = savedKey; $('keySave').checked = true; }
+    ['temp','maxtok','timeout','sys'].forEach(id => { const v = store.get('at_'+id); if (v !== null) $(id).value = v; });
+    setMode(mode);
+    updateModelInfo();
+
+    document.querySelectorAll('#seg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    $('model-select').addEventListener('change', () => { store.set('at_model', $('model-select').value); updateModelInfo(); });
+    $('model-custom').addEventListener('input', () => { store.set('at_custom', $('model-custom').value); updateModelInfo(); });
+    $('url-input').addEventListener('change', () => store.set('at_url', $('url-input').value.trim()));
+    ['temp','maxtok','timeout','sys'].forEach(id => $(id).addEventListener('change', () => store.set('at_'+id, $(id).value)));
+    $('keySave').addEventListener('change', () => { if (!$('keySave').checked) store.del('at_key'); else store.set('at_key', $('key-input').value.trim()); });
+    $('key-input').addEventListener('input', () => { if ($('keySave').checked) store.set('at_key', $('key-input').value.trim()); });
+    $('keyShow').addEventListener('click', () => { const k = $('key-input'); k.type = k.type === 'password' ? 'text' : 'password'; });
+    $('loadModels').addEventListener('click', loadModels);
+    $('tbtn').addEventListener('click', () => run('¿Cuánto es 2+2? Responde únicamente con el número.', 'Test ¿2+2?', $('tbtn')));
+    $('sbtn').addEventListener('click', () => {
+      const p = $('pin').value.trim();
+      if (!p){ $('pin').focus(); return; }
+      run(p, 'Prompt', $('sbtn'));
+    });
+    $('copyBtn').addEventListener('click', async () => {
+      try{ await navigator.clipboard.writeText(lastJson); $('copyBtn').textContent = '✅ Copiado'; }
+      catch(e){ $('copyBtn').textContent = 'No se pudo copiar'; }
+      setTimeout(() => $('copyBtn').textContent = '📋 Copiar JSON', 1500);
+    });
+  }
+  init();
+})();
+</script>
+</body>
+</html>
